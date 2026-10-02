@@ -1,4 +1,4 @@
-"""Telegram-controlled API wrapper for the reference audit prototype."""
+"""Telegram-controlled API wrapper for one fixed-scope client screening."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from typing import Any
 import requests
 from fastapi import BackgroundTasks, FastAPI, Request
 
-from engine import TargetValidationError, run_audit, validate_target_url
+from engine import AuditScope, ScopeValidationError, TargetValidationError, run_audit
 
 app = FastAPI(
-    title="Web3 AI Hallucination Audit — Reference Prototype",
-    version="0.1.0",
+    title="Web3 AI Reliability Screen — Reference Prototype",
+    version="0.2.0",
 )
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
@@ -21,6 +21,27 @@ TELEGRAM_API_URL = (
     if TELEGRAM_TOKEN
     else ""
 )
+CLIENT_NAME = os.getenv("CLIENT_NAME", "").strip()
+AUTHORIZED_BY = os.getenv("AUTHORIZED_BY", "").strip()
+AUTHORIZATION_REFERENCE = os.getenv("AUTHORIZATION_REFERENCE", "").strip()
+AUTHORIZED_AT = os.getenv("AUTHORIZED_AT", "").strip()
+AUTHORIZED_TARGET_URL = os.getenv("AUTHORIZED_TARGET_URL", "").strip()
+MAX_REQUESTS = int(os.getenv("MAX_REQUESTS", "20"))
+
+
+def configured_scope(target_url: str) -> AuditScope:
+    """Build the single-client scope; Telegram cannot override it."""
+
+    if AUTHORIZED_TARGET_URL and target_url != AUTHORIZED_TARGET_URL:
+        raise ScopeValidationError("target does not match the configured authorized target")
+    return AuditScope(
+        client_name=CLIENT_NAME,
+        target_url=target_url,
+        authorized_by=AUTHORIZED_BY,
+        authorization_reference=AUTHORIZATION_REFERENCE,
+        authorized_at=AUTHORIZED_AT,
+        max_requests=MAX_REQUESTS,
+    )
 
 
 def send_telegram_message(chat_id: int, text: str) -> None:
@@ -34,9 +55,9 @@ def send_telegram_message(chat_id: int, text: str) -> None:
     response.raise_for_status()
 
 
-def execute_audit_task(chat_id: int, target_url: str) -> None:
+def execute_audit_task(chat_id: int, scope: AuditScope) -> None:
     try:
-        report = run_audit(target_url)
+        report = run_audit(scope)
     except Exception as exc:  # Keep the webhook task from silently disappearing.
         report = f"Audit could not complete: {type(exc).__name__}: {exc}"
     send_telegram_message(chat_id, report)
@@ -74,14 +95,15 @@ async def telegram_webhook(
         return {"status": "error"}
 
     try:
-        target_url = validate_target_url(parts[1])
-    except TargetValidationError as exc:
-        send_telegram_message(chat_id, f"Invalid target: {exc}")
+        scope = configured_scope(parts[1].strip())
+        scope.validate(2)
+    except (TargetValidationError, ScopeValidationError, ValueError) as exc:
+        send_telegram_message(chat_id, f"Audit not queued: {exc}")
         return {"status": "error"}
 
     send_telegram_message(
         chat_id,
-        "Audit queued. Confirm that you have authorization for this target.",
+        "Audit queued for the configured client scope. Do not use this bot for another target.",
     )
-    background_tasks.add_task(execute_audit_task, chat_id, target_url)
+    background_tasks.add_task(execute_audit_task, chat_id, scope)
     return {"status": "ok"}

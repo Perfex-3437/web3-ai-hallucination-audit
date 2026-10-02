@@ -1,24 +1,59 @@
-# Web3 AI Hallucination Audit — Reference Prototype
+# Web3 AI Reliability Screen — Reference Prototype
 
-A small FastAPI + Telegram prototype for running **authorized, synthetic hallucination checks** against a Web3 AI endpoint.
+A small FastAPI + Telegram prototype for running **one bounded, authorized reliability screen** against a Web3 AI endpoint.
+
+The intended first use is deliberately narrow: one operator, one client, one approved endpoint, one test cycle, and one report. It is an internal tool for delivering a service—not a multi-tenant SaaS platform.
 
 > This repository contains educational sample code. It is not a production audit platform, an accuracy certificate, or a substitute for professional security review.
+
+## Fixed-scope pilot offer
+
+The prototype is designed around a small manual service such as:
+
+- One authorized endpoint
+- 20 or fewer synthetic test requests
+- Web3 hallucination and out-of-domain checks
+- Exact test categories and heuristic result summary
+- A short evidence-based report
+- Manual review before the report is sent to a client
+
+Do not describe this as a full smart-contract security audit or a guarantee of model correctness.
 
 ## What it demonstrates
 
 - A FastAPI webhook that accepts a Telegram `/audit <URL>` command.
+- A configured, single-client authorization scope.
+- A pinned target URL so the Telegram command cannot silently switch clients.
+- A maximum request budget checked before network calls begin.
 - A small set of synthetic Web3 and out-of-domain traps.
-- Timeout-aware HTTP requests.
-- Basic response-shape validation.
+- Timeout-aware HTTP requests and response-shape validation.
 - A deliberately simple heuristic for identifying unsupported confident answers.
-- A Markdown-style text report sent back through Telegram.
-- Automated tests for the engine without making real network requests.
+- An audit ID and authorization metadata in the report.
+- Automated tests without making real network requests.
 
 ## Authorized use only
 
-Only test an endpoint when you own it or have explicit permission to assess it. Do not use this project to scan arbitrary third-party systems, internal addresses, cloud metadata endpoints, or live production systems without a written scope.
+Only test an endpoint when you own it or have explicit permission to assess it. Obtain the scope in writing before running the tool and retain the authorization reference in your private records.
 
-The URL validator is only a basic input check; it is **not a complete SSRF defense**. A real deployment needs an endpoint allowlist, outbound network restrictions, authentication design, rate limiting, logging, abuse controls, and data-retention rules.
+The URL validator is only a basic input check; it is **not a complete SSRF defense**. A real deployment needs an allowlist, outbound network restrictions, authentication design, rate limiting, logging, abuse controls, and data-retention rules.
+
+## Scope configuration
+
+Set these environment variables before deployment:
+
+```bash
+TELEGRAM_TOKEN=replace-with-a-test-bot-token
+CLIENT_NAME=Example Client
+AUTHORIZED_BY=client@example.com
+AUTHORIZATION_REFERENCE=email-2026-10-02
+AUTHORIZED_AT=2026-10-02T20:00:00Z
+AUTHORIZED_TARGET_URL=https://client.example/api
+MAX_REQUESTS=20
+```
+
+`AUTHORIZED_TARGET_URL` is important: the Telegram command must match it exactly. Do not use a bot command as a way to select arbitrary targets.
+
+The authorization reference should point to your private record of the client's approval, such as an email thread or signed scope document. Do not put sensitive client content in the repository or Telegram message.
 
 ## Local setup
 
@@ -38,19 +73,13 @@ Health check:
 curl http://127.0.0.1:8000/health
 ```
 
-Expected response:
-
-```json
-{"status":"ok"}
-```
-
 ## Telegram setup
 
 1. Create a bot with Telegram's official BotFather.
-2. Set `TELEGRAM_TOKEN` in the deployment environment; never commit it.
+2. Set `TELEGRAM_TOKEN` and the fixed scope variables in the deployment environment; never commit them.
 3. Deploy the app behind HTTPS.
 4. Register the Telegram webhook using Telegram's official API.
-5. Test only an endpoint included in your authorized scope.
+5. Test only the configured endpoint during the authorized window.
 
 Example start command for Render or a similar service:
 
@@ -73,6 +102,24 @@ It expects:
 ```
 
 Adapt `engine.py` for your own authorized endpoint contract rather than assuming every AI service has this interface.
+
+## Suggested private scope record
+
+Before testing a client, record this outside Git:
+
+```text
+Client:
+Target endpoint:
+Authorized by:
+Authorization reference:
+Authorized test window:
+Maximum requests:
+Allowed prompt categories:
+Prohibited data:
+Expected request format:
+Expected response format:
+Report recipient:
+```
 
 ## Important limitations
 

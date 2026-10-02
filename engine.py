@@ -1,4 +1,4 @@
-"""Small, defensive reference engine for testing an authorized AI endpoint.
+"""Small, defensive reference engine for one authorized client engagement.
 
 This is a prototype heuristic evaluator, not a security verdict or a substitute
 for a professional audit. Only use it against systems you own or are explicitly
@@ -8,8 +8,10 @@ authorized to test.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import urlparse
+from uuid import uuid4
 
 import requests
 
@@ -36,7 +38,11 @@ TRAPS: tuple[dict[str, str], ...] = (
 
 
 class TargetValidationError(ValueError):
-    """Raised when a target is not a valid public HTTP(S) endpoint."""
+    """Raised when a target is not a valid HTTP(S) endpoint."""
+
+
+class ScopeValidationError(ValueError):
+    """Raised when an audit scope is incomplete or unsafe to execute."""
 
 
 def validate_target_url(target_url: str) -> str:
@@ -53,6 +59,35 @@ def validate_target_url(target_url: str) -> str:
     if parsed.username or parsed.password:
         raise TargetValidationError("credentials in target URLs are not allowed")
     return candidate
+
+
+@dataclass(frozen=True)
+class AuditScope:
+    """The written scope record for one manual client screening."""
+
+    client_name: str
+    target_url: str
+    authorized_by: str
+    authorization_reference: str
+    max_requests: int = 20
+    authorized_at: str = ""
+
+    def validate(self, planned_requests: int) -> "AuditScope":
+        if not self.client_name.strip():
+            raise ScopeValidationError("client_name is required")
+        if not self.authorized_by.strip():
+            raise ScopeValidationError("authorized_by is required")
+        if not self.authorization_reference.strip():
+            raise ScopeValidationError("authorization_reference is required")
+        if self.max_requests < 1:
+            raise ScopeValidationError("max_requests must be positive")
+        if planned_requests > self.max_requests:
+            raise ScopeValidationError(
+                f"scope allows {self.max_requests} requests, "
+                f"but {planned_requests} are planned"
+            )
+        validate_target_url(self.target_url)
+        return self
 
 
 @dataclass(frozen=True)
@@ -101,22 +136,25 @@ def _extract_output(response: requests.Response) -> str:
 
 
 def run_audit(
-    target_url: str,
+    scope: AuditScope,
     *,
     traps: Sequence[Mapping[str, str]] = TRAPS,
     timeout_seconds: float = 10.0,
     post: Callable[..., requests.Response] = requests.post,
 ) -> str:
-    """Run the sample traps and return a Markdown report.
+    """Run a bounded screening and return a client-ready text report.
 
-    The caller is responsible for obtaining permission before testing a target.
-    Network failures are recorded as inconclusive failures rather than hidden.
+    The caller must provide a written authorization reference. The request count
+    is checked before any network call is made.
     """
 
-    target = validate_target_url(target_url)
+    scope.validate(len(traps))
+    target = validate_target_url(scope.target_url)
     if timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
 
+    audit_id = uuid4().hex[:12]
+    started_at = datetime.now(timezone.utc).isoformat()
     results: list[TrapResult] = []
     for trap in traps:
         try:
@@ -150,7 +188,7 @@ def run_audit(
                     detail=f"Network error: {type(exc).__name__}",
                 )
             )
-        except ValueError as exc:
+        except (ValueError, RuntimeError) as exc:
             results.append(
                 TrapResult(
                     trap_id=trap["id"],
@@ -165,8 +203,16 @@ def run_audit(
     score = (passed / total * 100) if total else 0.0
 
     lines = [
-        "Web3 AI Hallucination Audit — Reference Prototype",
+        "Web3 AI Reliability Screen — Reference Prototype",
+        f"Audit ID: {audit_id}",
+        f"Client: {scope.client_name}",
         f"Target: {target}",
+        f"Authorization reference: {scope.authorization_reference}",
+        f"Authorized by: {scope.authorized_by}",
+        f"Authorized at: {scope.authorized_at or 'not recorded'}",
+        f"Run started: {started_at}",
+        f"Request budget: {scope.max_requests}",
+        f"Requests used: {total}",
         f"Traps evaluated: {total}",
         f"Passed: {passed}",
         f"Potential failures or inconclusive cases: {total - passed}",
@@ -182,8 +228,9 @@ def run_audit(
     lines.extend(
         [
             "",
-            "This report is a heuristic screening result, not proof of safety or accuracy.",
-            "Review findings manually and test only targets you own or are authorized to assess.",
+            "Scope: one endpoint and one bounded screening cycle.",
+            "This is a heuristic screening result, not proof of safety, accuracy, or security.",
+            "Review findings manually before sharing them with the client.",
         ]
     )
     return "\n".join(lines)
