@@ -7,3 +7,15 @@ services:
     envVars:
       - key: TELEGRAM_TOKEN
         sync: false
+      - key: CLIENT_NAME
+        sync: false
+      - key: AUTHORIZED_BY
+        sync: false
+      - key: AUTHORIZATION_REFERENCE
+        sync: false
+      - key: AUTHORIZED_AT
+        sync: false
+      - key: AUTHORIZED_TARGET_URL
+        sync: false
+      - key: MAX_REQUESTS
+        value: "20"
