@@ -19,3 +19,5 @@ services:
         sync: false
       - key: MAX_REQUESTS
         value: "20"
+      - key: ENABLE_DEMO_TARGET
+        value: "false"

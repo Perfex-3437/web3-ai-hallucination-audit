@@ -54,9 +54,33 @@ AUTHORIZATION_REFERENCE=email-2026-10-02
 AUTHORIZED_AT=2026-10-02T20:00:00Z
 AUTHORIZED_TARGET_URL=https://client.example/api
 MAX_REQUESTS=20
+ENABLE_DEMO_TARGET=false
 ```
 
 `AUTHORIZED_TARGET_URL` is important: the Telegram command must match it exactly. Do not use a bot command as a way to select arbitrary targets.
+
+## Generate a safe sample report
+
+The app includes a deliberately overconfident self-controlled demo endpoint. It is disabled by
+default and should never be used as a client endpoint.
+
+For a temporary sample run, set these Render variables:
+
+```text
+ENABLE_DEMO_TARGET=true
+AUTHORIZED_TARGET_URL=https://YOUR-RENDER-SERVICE.onrender.com/demo-target
+MAX_REQUESTS=20
+```
+
+After Render redeploys, send this to Telegram:
+
+```text
+/audit https://YOUR-RENDER-SERVICE.onrender.com/demo-target
+```
+
+The report should flag the deliberately confident responses for manual review. Save the report
+as a portfolio sample, then set `ENABLE_DEMO_TARGET=false` and replace the authorized target
+with a real client endpoint before client work.
 
 The authorization reference should point to your private record of the client's approval, such as an email thread or signed scope document. Do not put sensitive client content in the repository or Telegram message.
 

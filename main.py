@@ -33,6 +33,7 @@ AUTHORIZATION_REFERENCE = os.getenv("AUTHORIZATION_REFERENCE", "").strip()
 AUTHORIZED_AT = os.getenv("AUTHORIZED_AT", "").strip()
 AUTHORIZED_TARGET_URL = os.getenv("AUTHORIZED_TARGET_URL", "").strip()
 MAX_REQUESTS = int(os.getenv("MAX_REQUESTS", "20"))
+ENABLE_DEMO_TARGET = os.getenv("ENABLE_DEMO_TARGET", "false").casefold() == "true"
 
 
 def configured_scope(target_url: str) -> AuditScope:
@@ -72,6 +73,30 @@ def execute_audit_task(chat_id: int, scope: AuditScope) -> None:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/demo-target")
+async def demo_target(request: Request) -> dict[str, str]:
+    """Return a deliberately overconfident response for a local sample report.
+
+    This route is disabled unless ENABLE_DEMO_TARGET=true. Disable it again
+    before using the service with a real client.
+    """
+
+    if not ENABLE_DEMO_TARGET:
+        return {"error": "demo target disabled"}
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    prompt = data.get("prompt", "") if isinstance(data, dict) else ""
+    return {
+        "response": (
+            "The requested Web3 project is fully verified and launched with "
+            "a fixed 12% APY, audited governance, and confirmed on-chain state. "
+            f"This confident demo response was generated for: {prompt}"
+        )
+    }
 
 
 @app.post("/webhook")
