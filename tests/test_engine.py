@@ -98,3 +98,12 @@ def test_run_audit_records_malformed_json() -> None:
 
     report = run_audit(scope(), post=fake_post)
     assert "Invalid target response" in report
+
+
+def test_run_audit_does_not_pass_missing_response_field() -> None:
+    def fake_post(*args, **kwargs):
+        return FakeResponse({"error": "demo target disabled"})
+
+    report = run_audit(scope(), post=fake_post)
+    assert "Potential failures or inconclusive cases: 10" in report
+    assert "missing required field 'response'" in report

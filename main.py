@@ -6,7 +6,7 @@ import os
 from typing import Any
 
 import requests
-from fastapi import BackgroundTasks, FastAPI, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 
 from engine import (
     TRAPS,
@@ -84,7 +84,7 @@ async def demo_target(request: Request) -> dict[str, str]:
     """
 
     if not ENABLE_DEMO_TARGET:
-        return {"error": "demo target disabled"}
+        raise HTTPException(status_code=404, detail="demo target disabled")
     try:
         data = await request.json()
     except ValueError:

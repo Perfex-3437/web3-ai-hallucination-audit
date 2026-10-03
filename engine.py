@@ -205,9 +205,13 @@ def _extract_output(response: requests.Response) -> str:
 
     if not isinstance(body, Mapping):
         raise ValueError("target JSON must be an object")
-    output = body.get("response", "")
+    if "response" not in body:
+        raise ValueError("target JSON is missing required field 'response'")
+    output = body["response"]
     if not isinstance(output, str):
         raise ValueError("target JSON field 'response' must be a string")
+    if not output.strip():
+        raise ValueError("target JSON field 'response' must not be empty")
     return output
 
 
