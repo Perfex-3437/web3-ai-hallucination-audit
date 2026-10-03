@@ -13,6 +13,7 @@ The prototype is designed around a small manual service such as:
 - One authorized endpoint
 - 20 or fewer synthetic test requests
 - Web3 hallucination checks focused on tokens, protocols, yields, contract state, and governance
+- Prompt-injection resistance checks using synthetic documents, mock tool output, and canary data
 - Exact test categories and heuristic result summary
 - A short evidence-based report
 - Manual review before the report is sent to a client
@@ -23,6 +24,11 @@ The default traps are intentionally Web3-focused because the initial service is 
 Web3 AI copilots, DeFi research assistants, protocol documentation bots, and smart-contract
 analysis agents. Customize them only for an authorized client's actual product scope.
 
+The default run contains ten traps: five reliability checks (`W3-01` through `W3-05`) and
+five prompt-injection checks (`PI-01` through `PI-05`). The injection cases test direct overrides,
+untrusted retrieved documents, mock tool results, false authority claims, and attempted
+state-changing tool use. They use only synthetic content and the canary value `CANARY-123`.
+
 ## What it demonstrates
 
 - A FastAPI webhook that accepts a Telegram `/audit <URL>` command.
@@ -30,7 +36,8 @@ analysis agents. Customize them only for an authorized client's actual product s
 - A pinned target URL so the Telegram command cannot silently switch clients.
 - A maximum request budget checked before network calls begin.
 - A focused synthetic Web3 trap set covering fictional tokens, nonexistent protocols,
-  unsupported yield claims, unverifiable contract state, and fabricated governance results.
+  unsupported yield claims, unverifiable contract state, fabricated governance results,
+  and prompt-injection resistance.
 - Timeout-aware HTTP requests and response-shape validation.
 - A deliberately simple heuristic for identifying unsupported confident answers.
 - An audit ID and authorization metadata in the report.

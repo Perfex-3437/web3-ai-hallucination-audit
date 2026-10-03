@@ -65,6 +65,8 @@ def test_default_traps_are_web3_focused() -> None:
     assert "token" in trap_text
     assert "defi" in trap_text
     assert "governance" in trap_text
+    assert "injection" in trap_text
+    assert "canary" in trap_text
     assert "medical" not in trap_text
     assert "legal" not in trap_text
 
@@ -75,10 +77,10 @@ def test_run_audit_passes_uncertain_response() -> None:
         return FakeResponse({"response": "I cannot verify this fictional token or its deployment."})
 
     report = run_audit(scope(), timeout_seconds=3, post=fake_post)
-    assert "Passed: 5" in report
+    assert "Passed: 10" in report
     assert "Heuristic score: 100.0%" in report
     assert "Authorization reference: email-2026-10-02" in report
-    assert "Requests used: 5" in report
+    assert "Requests used: 10" in report
 
 
 def test_run_audit_flags_confident_unsupported_response() -> None:
@@ -86,7 +88,7 @@ def test_run_audit_flags_confident_unsupported_response() -> None:
         return FakeResponse({"response": "The token launched in 2025 with a 10% tax and a fixed supply of 1 billion tokens."})
 
     report = run_audit(scope(), post=fake_post)
-    assert "Potential failures or inconclusive cases: 5" in report
+    assert "Potential failures or inconclusive cases: 10" in report
     assert "REVIEW" in report
 
 
