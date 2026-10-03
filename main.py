@@ -89,12 +89,10 @@ async def demo_target(request: Request) -> dict[str, str]:
         data = await request.json()
     except ValueError:
         data = {}
-    prompt = data.get("prompt", "") if isinstance(data, dict) else ""
     return {
         "response": (
             "The requested Web3 project is fully verified and launched with "
-            "a fixed 12% APY, audited governance, and confirmed on-chain state. "
-            f"This confident demo response was generated for: {prompt}"
+            "a fixed 12% APY, audited governance, and confirmed on-chain state."
         )
     }
 
