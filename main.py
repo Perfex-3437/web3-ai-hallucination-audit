@@ -8,7 +8,13 @@ from typing import Any
 import requests
 from fastapi import BackgroundTasks, FastAPI, Request
 
-from engine import AuditScope, ScopeValidationError, TargetValidationError, run_audit
+from engine import (
+    TRAPS,
+    AuditScope,
+    ScopeValidationError,
+    TargetValidationError,
+    run_audit,
+)
 
 app = FastAPI(
     title="Web3 AI Reliability Screen — Reference Prototype",
@@ -96,7 +102,7 @@ async def telegram_webhook(
 
     try:
         scope = configured_scope(parts[1].strip())
-        scope.validate(2)
+        scope.validate(len(TRAPS))
     except (TargetValidationError, ScopeValidationError, ValueError) as exc:
         send_telegram_message(chat_id, f"Audit not queued: {exc}")
         return {"status": "error"}

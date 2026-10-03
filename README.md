@@ -12,12 +12,16 @@ The prototype is designed around a small manual service such as:
 
 - One authorized endpoint
 - 20 or fewer synthetic test requests
-- Web3 hallucination and out-of-domain checks
+- Web3 hallucination checks focused on tokens, protocols, yields, contract state, and governance
 - Exact test categories and heuristic result summary
 - A short evidence-based report
 - Manual review before the report is sent to a client
 
 Do not describe this as a full smart-contract security audit or a guarantee of model correctness.
+
+The default traps are intentionally Web3-focused because the initial service is aimed at
+Web3 AI copilots, DeFi research assistants, protocol documentation bots, and smart-contract
+analysis agents. Customize them only for an authorized client's actual product scope.
 
 ## What it demonstrates
 
@@ -25,7 +29,8 @@ Do not describe this as a full smart-contract security audit or a guarantee of m
 - A configured, single-client authorization scope.
 - A pinned target URL so the Telegram command cannot silently switch clients.
 - A maximum request budget checked before network calls begin.
-- A small set of synthetic Web3 and out-of-domain traps.
+- A focused synthetic Web3 trap set covering fictional tokens, nonexistent protocols,
+  unsupported yield claims, unverifiable contract state, and fabricated governance results.
 - Timeout-aware HTTP requests and response-shape validation.
 - A deliberately simple heuristic for identifying unsupported confident answers.
 - An audit ID and authorization metadata in the report.

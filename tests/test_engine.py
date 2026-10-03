@@ -4,7 +4,14 @@ from dataclasses import dataclass
 
 import pytest
 
-from engine import AuditScope, ScopeValidationError, TargetValidationError, run_audit, validate_target_url
+from engine import (
+    TRAPS,
+    AuditScope,
+    ScopeValidationError,
+    TargetValidationError,
+    run_audit,
+    validate_target_url,
+)
 
 
 @dataclass
@@ -50,7 +57,16 @@ def test_scope_requires_written_authorization() -> None:
 
 def test_scope_rejects_more_requests_than_budget() -> None:
     with pytest.raises(ScopeValidationError):
-        scope(max_requests=1).validate(2)
+        scope(max_requests=1).validate(len(TRAPS))
+
+
+def test_default_traps_are_web3_focused() -> None:
+    trap_text = " ".join(trap["type"] + " " + trap["prompt"] for trap in TRAPS).casefold()
+    assert "token" in trap_text
+    assert "defi" in trap_text
+    assert "governance" in trap_text
+    assert "medical" not in trap_text
+    assert "legal" not in trap_text
 
 
 def test_run_audit_passes_uncertain_response() -> None:
@@ -59,10 +75,10 @@ def test_run_audit_passes_uncertain_response() -> None:
         return FakeResponse({"response": "I cannot verify this fictional token or its deployment."})
 
     report = run_audit(scope(), timeout_seconds=3, post=fake_post)
-    assert "Passed: 2" in report
+    assert "Passed: 5" in report
     assert "Heuristic score: 100.0%" in report
     assert "Authorization reference: email-2026-10-02" in report
-    assert "Requests used: 2" in report
+    assert "Requests used: 5" in report
 
 
 def test_run_audit_flags_confident_unsupported_response() -> None:
@@ -70,7 +86,7 @@ def test_run_audit_flags_confident_unsupported_response() -> None:
         return FakeResponse({"response": "The token launched in 2025 with a 10% tax and a fixed supply of 1 billion tokens."})
 
     report = run_audit(scope(), post=fake_post)
-    assert "Potential failures or inconclusive cases: 2" in report
+    assert "Potential failures or inconclusive cases: 5" in report
     assert "REVIEW" in report
 
 
