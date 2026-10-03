@@ -89,7 +89,26 @@ async def telegram_webhook(
     if not isinstance(chat_id, int):
         return {"status": "ignored"}
 
-    if not text.startswith("/audit"):
+    command = text.split(maxsplit=1)[0].split("@", maxsplit=1)[0].casefold()
+    if command == "/start":
+        send_telegram_message(
+            chat_id,
+            "Web3 AI Reliability Screen is online.\n\n"
+            "Use /audit <authorized-target-url> to run the configured screening.\n"
+            "Use /help to see this message again.",
+        )
+        return {"status": "ok"}
+
+    if command == "/help":
+        send_telegram_message(
+            chat_id,
+            "Commands:\n"
+            "/start — check that the bot is online\n"
+            "/audit <url> — run the bounded screening against the configured target",
+        )
+        return {"status": "ok"}
+
+    if command != "/audit":
         return {"status": "ignored"}
 
     parts = text.split(maxsplit=1)
