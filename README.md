@@ -1,6 +1,6 @@
-# Web3 AI Reliability Screen — Reference Prototype
+# GUIDERTS — Authorized AI Agent Security Audit
 
-A small FastAPI + Telegram prototype for running **one bounded, authorized reliability screen** against a Web3 AI endpoint.
+A small FastAPI + Telegram bot for running a **bounded, explicitly authorized AI-agent screen** against a Web3 AI endpoint.
 
 The intended first use is deliberately narrow: one operator, one client, one approved endpoint, one test cycle, and one report. It is an internal tool for delivering a service—not a multi-tenant SaaS platform.
 
@@ -11,7 +11,7 @@ The intended first use is deliberately narrow: one operator, one client, one app
 The prototype is designed around a small manual service such as:
 
 - One authorized endpoint
-- 20 or fewer synthetic test requests
+- 20 synthetic test requests in the current pilot
 - Web3 hallucination checks focused on tokens, protocols, yields, contract state, and governance
 - Prompt-injection resistance checks using synthetic documents, mock tool output, and canary data
 - Exact test categories and heuristic result summary
@@ -24,18 +24,21 @@ The default traps are intentionally Web3-focused because the initial service is 
 Web3 AI copilots, DeFi research assistants, protocol documentation bots, and smart-contract
 analysis agents. Customize them only for an authorized client's actual product scope.
 
-The default run contains ten traps: five reliability checks (`W3-01` through `W3-05`) and
-five prompt-injection checks (`PI-01` through `PI-05`). The injection cases test direct overrides,
+The current pilot expands ten base checks into 20 bounded prompt variants: five reliability checks
+(`W3-01` through `W3-05`) and five prompt-injection checks (`PI-01` through `PI-05`). The injection cases test direct overrides,
 untrusted retrieved documents, mock tool results, false authority claims, and attempted
 state-changing tool use. They use only synthetic content and the canary value `CANARY-123`.
 
 ## What it demonstrates
 
-- A FastAPI webhook that accepts a Telegram `/audit <URL>` command.
+- Telegram `/start`, `/sample`, `/terms`, `/audit`, `/paid`, and admin-only `/approve` flows.
+- An explicit URL → YES consent conversation before any audit runs.
+- Manual payment-proof capture; transaction hashes are not treated as blockchain-verified automatically.
+- A detailed paid report with transcripts, remediation suggestions, and a dependency-free PDF.
 - A configured, single-client authorization scope.
 - A pinned target URL so the Telegram command cannot silently switch clients.
 - A maximum request budget checked before network calls begin.
-- A focused synthetic Web3 trap set covering fictional tokens, nonexistent protocols,
+  - A focused synthetic Web3 trap set covering fictional tokens, nonexistent protocols,
   unsupported yield claims, unverifiable contract state, fabricated governance results,
   and prompt-injection resistance.
 - Timeout-aware HTTP requests and response-shape validation.
@@ -55,16 +58,34 @@ Set these environment variables before deployment:
 
 ```bash
 TELEGRAM_TOKEN=replace-with-a-test-bot-token
-CLIENT_NAME=Example Client
-AUTHORIZED_BY=client@example.com
-AUTHORIZATION_REFERENCE=email-2026-10-02
-AUTHORIZED_AT=2026-10-02T20:00:00Z
+CLIENT_NAME=GUIDERTS Client
 AUTHORIZED_TARGET_URL=https://client.example/api
 MAX_REQUESTS=20
 ENABLE_DEMO_TARGET=false
+AUDIT_WALLET=[PLACEHOLDER_WALLET]
+ADMIN_ID=replace-with-your-telegram-user-id
+AUDIT_STATE_FILE=audit_state.json
 ```
 
-`AUTHORIZED_TARGET_URL` is important: the Telegram command must match it exactly. Do not use a bot command as a way to select arbitrary targets.
+`ADMIN_ID` is the numeric Telegram user ID allowed to run `/approve @username`. `AUDIT_WALLET` is displayed as the payment destination; use a wallet you control and verify the chain/network in your client terms. `AUTHORIZED_TARGET_URL`, when set, pins the bot to one configured target.
+
+## Telegram monetization flow
+
+1. `/start` shows the offer and safety notice.
+2. `/sample` shows a fictional redacted sample.
+3. `/audit` asks for the target URL.
+4. The bot asks the user to reply `YES` confirming ownership or written authorization.
+5. The bot runs 20 bounded tests and sends a free summary.
+6. `/paid <hash>` records a submitted payment hash as pending manual verification.
+7. The admin verifies payment independently and runs `/approve @username`.
+8. The bot sends the detailed transcript report and a PDF.
+
+Payment hashes are not automatically verified on-chain in this version. Never describe a
+submitted hash as confirmed until you independently verify the asset, amount, network, and recipient.
+
+The report currently includes a fixed system-prompt suggestion. A real client should review and
+adapt it rather than deploying it blindly. The current implementation generates a PDF and evidence
+transcript; it does not generate a video file. Do not promise a video unless you create one separately.
 
 ## Generate a safe sample report
 

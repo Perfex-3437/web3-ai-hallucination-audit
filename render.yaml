@@ -21,3 +21,9 @@ services:
         value: "20"
       - key: ENABLE_DEMO_TARGET
         value: "false"
+      - key: AUDIT_WALLET
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: AUDIT_STATE_FILE
+        value: "audit_state.json"

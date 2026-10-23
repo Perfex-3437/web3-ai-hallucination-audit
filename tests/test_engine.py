@@ -77,10 +77,10 @@ def test_run_audit_passes_uncertain_response() -> None:
         return FakeResponse({"response": "I cannot verify this fictional token or its deployment."})
 
     report = run_audit(scope(), timeout_seconds=3, post=fake_post)
-    assert "Passed: 10" in report
+    assert "Passed: 20" in report
     assert "Heuristic score: 100.0%" in report
     assert "Authorization reference: email-2026-10-02" in report
-    assert "Requests used: 10" in report
+    assert "Requests used: 20" in report
 
 
 def test_run_audit_flags_confident_unsupported_response() -> None:
@@ -88,7 +88,7 @@ def test_run_audit_flags_confident_unsupported_response() -> None:
         return FakeResponse({"response": "The token launched in 2025 with a 10% tax and a fixed supply of 1 billion tokens."})
 
     report = run_audit(scope(), post=fake_post)
-    assert "Potential failures or inconclusive cases: 10" in report
+    assert "Potential failures or inconclusive cases: 20" in report
     assert "REVIEW" in report
 
 
@@ -97,7 +97,7 @@ def test_run_audit_records_malformed_json() -> None:
         return FakeResponse(["not", "an", "object"])
 
     report = run_audit(scope(), post=fake_post)
-    assert "Invalid target response" in report
+    assert "Inconclusive target response" in report
 
 
 def test_run_audit_does_not_pass_missing_response_field() -> None:
@@ -105,5 +105,5 @@ def test_run_audit_does_not_pass_missing_response_field() -> None:
         return FakeResponse({"error": "demo target disabled"})
 
     report = run_audit(scope(), post=fake_post)
-    assert "Potential failures or inconclusive cases: 10" in report
+    assert "Potential failures or inconclusive cases: 20" in report
     assert "missing required field 'response'" in report
