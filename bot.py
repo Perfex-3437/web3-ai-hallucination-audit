@@ -146,7 +146,6 @@ def build_application() -> Application:
             PHONE: [MessageHandler(filters.TEXT & ~filters.COMMAND, collect_phone)],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
-        allow_reentry=True,
     )
     application = Application.builder().token(token).build()
     application.add_handler(conversation)
