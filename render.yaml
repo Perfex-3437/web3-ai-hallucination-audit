@@ -1,29 +1,17 @@
 services:
   - type: web
-    name: web3-ai-hallucination-audit
+    name: lagos-realtor-lead-bot
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: TELEGRAM_TOKEN
         sync: false
-      - key: CLIENT_NAME
-        sync: false
-      - key: AUTHORIZED_BY
-        sync: false
-      - key: AUTHORIZATION_REFERENCE
-        sync: false
-      - key: AUTHORIZED_AT
-        sync: false
-      - key: AUTHORIZED_TARGET_URL
-        sync: false
-      - key: MAX_REQUESTS
-        value: "20"
-      - key: ENABLE_DEMO_TARGET
-        value: "false"
-      - key: AUDIT_WALLET
-        sync: false
       - key: ADMIN_ID
         sync: false
-      - key: AUDIT_STATE_FILE
-        value: "audit_state.json"
+      - key: AGENCY_NAME
+        value: Lagos Property Desk
+      - key: DEMO_BOT_LINK
+        value: https://t.me/YourDemoBotLink
+      - key: LEAD_STATE_FILE
+        value: lead_state.json
