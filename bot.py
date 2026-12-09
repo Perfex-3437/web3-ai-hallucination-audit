@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncIterator
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from telegram import Update
 from telegram.ext import (
     Application,
@@ -45,15 +45,6 @@ def _owner_chat_id() -> int:
         return int(value)
     except ValueError as exc:
         raise RuntimeError("OWNER_CHAT_ID must be a numeric Telegram chat ID") from exc
-
-
-def _webhook_url() -> str:
-    public_url = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
-    if not public_url:
-        public_url = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
-    if not public_url:
-        raise RuntimeError("Set RENDER_EXTERNAL_URL or PUBLIC_URL for webhook deployment")
-    return f"{public_url}/webhook"
 
 
 def _write_lead(lead: dict[str, str]) -> None:
@@ -157,12 +148,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     global TELEGRAM_APPLICATION
     TELEGRAM_APPLICATION = build_application()
     await TELEGRAM_APPLICATION.initialize()
+    await TELEGRAM_APPLICATION.bot.delete_webhook(drop_pending_updates=False)
     await TELEGRAM_APPLICATION.start()
-    await TELEGRAM_APPLICATION.bot.set_webhook(url=_webhook_url())
+    if TELEGRAM_APPLICATION.updater is None:
+        raise RuntimeError("Telegram updater is not available")
+    await TELEGRAM_APPLICATION.updater.start_polling(allowed_updates=Update.ALL_TYPES)
     try:
         yield
     finally:
-        await TELEGRAM_APPLICATION.bot.delete_webhook()
+        await TELEGRAM_APPLICATION.updater.stop()
         await TELEGRAM_APPLICATION.stop()
         await TELEGRAM_APPLICATION.shutdown()
         TELEGRAM_APPLICATION = None
@@ -184,20 +178,6 @@ async def health() -> dict[str, str]:
 @app.get("/healthz")
 async def healthz() -> dict[str, str]:
     return {"status": "ok"}
-
-
-@app.post("/webhook")
-async def telegram_webhook(request: Request) -> dict[str, str]:
-    if TELEGRAM_APPLICATION is None:
-        return {"status": "starting"}
-    update = Update.de_json(await request.json(), TELEGRAM_APPLICATION.bot)
-    await TELEGRAM_APPLICATION.update_queue.put(update)
-    return {"status": "ok"}
-
-
-@app.post("/telegram/webhook")
-async def telegram_webhook_alias(request: Request) -> dict[str, str]:
-    return await telegram_webhook(request)
 
 
 if __name__ == "__main__":

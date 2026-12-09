@@ -21,11 +21,10 @@ source .venv/bin/activate
 pip install -r requirements.txt
 export TELEGRAM_BOT_TOKEN="your_botfather_token"
 export OWNER_CHAT_ID="123456789"
-export PUBLIC_URL="https://your-public-https-url.example"
 uvicorn bot:app --host 0.0.0.0 --port 8000
 ```
 
-On Windows PowerShell, use `$env:TELEGRAM_BOT_TOKEN`, `$env:OWNER_CHAT_ID`, and `$env:PUBLIC_URL` instead of `export`.
+On Windows PowerShell, use `$env:TELEGRAM_BOT_TOKEN` and `$env:OWNER_CHAT_ID` instead of `export`.
 
 ## Find the owner's chat ID
 
@@ -47,7 +46,7 @@ Protect this file because it contains contact information. It is ignored by Git 
 
 ## Render Web Service deployment
 
-This version uses a FastAPI webhook and works on Render's free Web Service tier.
+This version runs Telegram polling inside a FastAPI Web Service, so it works on Render's free Web Service tier without a separate paid worker or a public webhook URL.
 
 ```text
 Runtime: Python
@@ -55,6 +54,6 @@ Build command: pip install -r requirements.txt
 Start command: uvicorn bot:app --host 0.0.0.0 --port $PORT
 ```
 
-Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` in Render. Render automatically provides `RENDER_EXTERNAL_URL`; on startup, the app registers Telegram's webhook at `/webhook`. The `/telegram/webhook` path remains available as an alias. Outside Render, set `PUBLIC_URL` to the public HTTPS URL instead.
+Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` in Render. The bot clears any old webhook and starts polling Telegram when the service starts.
 
 The health endpoint is `/health`. Use one running instance for a bot token unless you add shared persistence and coordinated webhook handling.
