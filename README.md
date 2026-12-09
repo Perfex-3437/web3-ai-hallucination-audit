@@ -55,6 +55,6 @@ Build command: pip install -r requirements.txt
 Start command: uvicorn bot:app --host 0.0.0.0 --port $PORT
 ```
 
-Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` in Render. Render automatically provides `RENDER_EXTERNAL_URL`; on startup, the app registers Telegram's webhook at `/telegram/webhook`. Outside Render, set `PUBLIC_URL` to the public HTTPS URL instead.
+Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` in Render. Render automatically provides `RENDER_EXTERNAL_URL`; on startup, the app registers Telegram's webhook at `/webhook`. The `/telegram/webhook` path remains available as an alias. Outside Render, set `PUBLIC_URL` to the public HTTPS URL instead.
 
 The health endpoint is `/health`. Use one running instance for a bot token unless you add shared persistence and coordinated webhook handling.

@@ -53,7 +53,7 @@ def _webhook_url() -> str:
         public_url = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
     if not public_url:
         raise RuntimeError("Set RENDER_EXTERNAL_URL or PUBLIC_URL for webhook deployment")
-    return f"{public_url}/telegram/webhook"
+    return f"{public_url}/webhook"
 
 
 def _write_lead(lead: dict[str, str]) -> None:
@@ -181,13 +181,18 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/telegram/webhook")
+@app.post("/webhook")
 async def telegram_webhook(request: Request) -> dict[str, str]:
     if TELEGRAM_APPLICATION is None:
         return {"status": "starting"}
     update = Update.de_json(await request.json(), TELEGRAM_APPLICATION.bot)
     await TELEGRAM_APPLICATION.process_update(update)
     return {"status": "ok"}
+
+
+@app.post("/telegram/webhook")
+async def telegram_webhook_alias(request: Request) -> dict[str, str]:
+    return await telegram_webhook(request)
 
 
 if __name__ == "__main__":
