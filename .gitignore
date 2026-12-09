@@ -6,6 +6,5 @@ venv/
 .env
 .env.*
 !.env.example
-audit_state.json
-audit_state.tmp
 .DS_Store
+leads.csv

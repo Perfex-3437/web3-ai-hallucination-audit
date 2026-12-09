@@ -1,64 +1,70 @@
-# 24/7 Telegram lead bot for Lagos realtors
+# 24/7 Telegram lead qualifier
 
-This repository turns the original webhook-based Telegram bot into a simple lead funnel for Lagos realtors. A buyer can see sample listings, share their area, property type, budget, timeline, preferred viewing time, and contact handle. The bot stores the completed lead and sends a formatted notification to the realtor's Telegram account.
+This bot helps high-ticket local service providers capture and qualify leads around the clock. It is suitable for plumbers, roofers, dentists, HVAC companies, electricians, remodelers, and similar businesses.
 
-The offer this bot supports is:
+The bot asks for the requested service, location or ZIP/postal code, urgency, and phone number. It appends each completed lead to `leads.csv` and immediately sends the business owner a formatted Telegram alert.
 
-> 24/7 Telegram Lead Bots for Lagos Realtors — qualify buyers and book property viewings while you inspect properties. Built in 48 hrs. ₦150k setup.
+## Setup
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Find the business owner's numeric Telegram chat ID.
+3. Copy `.env.example` to `.env` or add the variables to your hosting provider:
+
+```text
+TELEGRAM_BOT_TOKEN=your_botfather_token
+OWNER_CHAT_ID=123456789
+```
+
+The code reads both values with `os.getenv()`. Never commit real credentials.
+
+Install the dependency and run the bot:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export TELEGRAM_BOT_TOKEN="your_botfather_token"
+export OWNER_CHAT_ID="123456789"
+python bot.py
+```
+
+On Windows PowerShell, use `$env:TELEGRAM_BOT_TOKEN` and `$env:OWNER_CHAT_ID` instead of `export`.
+
+## Find the owner's chat ID
+
+The simplest method is to open [@userinfobot](https://t.me/userinfobot) in Telegram and send `/start`. It replies with the account's numeric ID. Put that number in `OWNER_CHAT_ID`.
+
+The owner should also open the lead bot and send `/start` once. Telegram bots cannot send a private message to a user who has never started a conversation with them.
 
 ## Conversation flow
 
-- `/start` explains the service and shows the demo link.
-- `/properties` shows editable sample listings.
-- `/find` or `/viewing` starts the six-question qualification flow.
-- `/cancel` clears an unfinished conversation.
-- A completed lead is saved to `lead_state.json` and sent to `ADMIN_ID`.
-- `/terms` explains what information the bot collects.
+- `/start` or any ordinary message begins the flow.
+- The bot asks what service is needed.
+- It asks for the location or ZIP/postal code.
+- It asks how urgent the job is.
+- It asks for a phone number.
+- It saves the lead and alerts the owner.
+- `/cancel` clears the temporary answers.
 
-The listing data in `lead_engine.py` is sample content. Replace it with the realtor's actual inventory before using the bot with customers.
+The answers are kept in `context.user_data` during the conversation. They are cleared after the lead is written and the owner alert is sent.
 
-## Environment variables
+## CSV output
 
-Set these in Render. Keep the Telegram token and admin ID private.
+The bot creates `leads.csv` in the working directory. It creates headers on the first write and appends these columns:
 
 ```text
-TELEGRAM_TOKEN=your-bot-token
-ADMIN_ID=your-numeric-telegram-user-id
-AGENCY_NAME=Lagos Property Desk
-DEMO_BOT_LINK=https://t.me/YourDemoBotLink
-LEAD_STATE_FILE=lead_state.json
+timestamp,first_name,username,service_needed,location,urgency,phone
 ```
 
-`ADMIN_ID` must be the numeric Telegram user ID that should receive new-lead alerts. It is not a username. The JSON state file is suitable for a small pilot. Use a database before running multiple instances or handling a larger volume of leads.
+Protect this file because it contains contact information. Add `leads.csv` to your backup and access-control plan before using the bot with real customers.
 
-## Deploy on Render
+## Render deployment
 
-1. Push this repository to GitHub.
-2. Create a Render Web Service from the repository.
-3. Use the included `render.yaml`, or set the build command to `pip install -r requirements.txt` and the start command to `uvicorn main:app --host 0.0.0.0 --port $PORT`.
-4. Add `TELEGRAM_TOKEN` and `ADMIN_ID` in Render's environment settings.
-5. After deployment, register the webhook with Telegram:
+This version uses Telegram polling, so deploy it as a Render Background Worker rather than a Web Service:
 
-```bash
-curl "https://api.telegram.org/bot$TELEGRAM_TOKEN/setWebhook?url=https://YOUR-SERVICE.onrender.com/webhook"
+```text
+Build command: pip install -r requirements.txt
+Start command: python bot.py
 ```
 
-6. Open the bot and test `/start`, `/properties`, and a complete `/find` conversation.
-
-The health endpoint is `GET /health`.
-
-## Local checks
-
-```bash
-python -m pip install -r requirements.txt
-pytest -q
-python -m py_compile main.py lead_engine.py
-```
-
-## Safety and operating notes
-
-Do not ask buyers for card details, passwords, bank credentials, identity documents, or private information that the realtor does not need. Confirm pricing, availability, property ownership, and viewing arrangements manually. The bot captures a lead; it does not verify listings or replace the realtor's follow-up.
-
-## License
-
-No license is granted yet. Add one before distributing this code outside your own client work.
+Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` as Render environment variables. Do not run multiple polling instances for the same bot token.

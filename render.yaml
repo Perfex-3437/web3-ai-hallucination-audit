@@ -1,17 +1,11 @@
 services:
-  - type: web
-    name: lagos-realtor-lead-bot
+  - type: worker
+    name: local-service-lead-qualifier
     runtime: python
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: python bot.py
     envVars:
-      - key: TELEGRAM_TOKEN
+      - key: TELEGRAM_BOT_TOKEN
         sync: false
-      - key: ADMIN_ID
+      - key: OWNER_CHAT_ID
         sync: false
-      - key: AGENCY_NAME
-        value: Lagos Property Desk
-      - key: DEMO_BOT_LINK
-        value: https://t.me/YourDemoBotLink
-      - key: LEAD_STATE_FILE
-        value: lead_state.json
