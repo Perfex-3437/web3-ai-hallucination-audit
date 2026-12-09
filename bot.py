@@ -191,7 +191,7 @@ async def telegram_webhook(request: Request) -> dict[str, str]:
     if TELEGRAM_APPLICATION is None:
         return {"status": "starting"}
     update = Update.de_json(await request.json(), TELEGRAM_APPLICATION.bot)
-    await TELEGRAM_APPLICATION.process_update(update)
+    await TELEGRAM_APPLICATION.update_queue.put(update)
     return {"status": "ok"}
 
 
