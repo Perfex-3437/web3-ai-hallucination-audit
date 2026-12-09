@@ -181,6 +181,11 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/healthz")
+async def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 @app.post("/webhook")
 async def telegram_webhook(request: Request) -> dict[str, str]:
     if TELEGRAM_APPLICATION is None:
