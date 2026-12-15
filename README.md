@@ -1,59 +1,32 @@
-# 24/7 Telegram lead qualifier
+# Telegram Lead Qualifier (Legacy Prototype)
 
-This bot helps high-ticket local service providers capture and qualify leads around the clock. It is suitable for plumbers, roofers, dentists, HVAC companies, electricians, remodelers, and similar businesses.
+A Render-friendly Telegram bot prototype for collecting local-service leads and alerting a business owner. This repository is retained as an automation prototype and is **not part of the AI-agent-security showcase**.
 
-The bot asks for the requested service, location or ZIP/postal code, urgency, and phone number. It appends each completed lead to `leads.csv` and immediately sends the business owner a formatted Telegram alert.
+## What it does
 
-## Setup
+The bot asks for a requested service, location, urgency, and phone number. It appends completed leads to `leads.csv` and sends the owner a formatted Telegram alert.
 
-Create a bot with [@BotFather](https://t.me/BotFather), then add these environment variables:
-
-```text
-TELEGRAM_BOT_TOKEN=your_botfather_token
-OWNER_CHAT_ID=123456789
-```
-
-The code reads both values with `os.getenv()`. Never commit real credentials. Install and run locally with:
+## Local setup
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv
+. .venv/bin/activate
 pip install -r requirements.txt
-export TELEGRAM_BOT_TOKEN="your_botfather_token"
-export OWNER_CHAT_ID="123456789"
+export TELEGRAM_BOT_TOKEN='your_botfather_token'
+export OWNER_CHAT_ID='123456789'
 uvicorn bot:app --host 0.0.0.0 --port 8000
 ```
 
-On Windows PowerShell, use `$env:TELEGRAM_BOT_TOKEN` and `$env:OWNER_CHAT_ID` instead of `export`.
+The health endpoint is `/health`. Never commit bot tokens, chat IDs, lead exports, or other personal data.
 
-## Find the owner's chat ID
+## Render Web Service
 
-Open [@userinfobot](https://t.me/userinfobot) in Telegram and send `/start`. It replies with the account's numeric ID. Put that number in `OWNER_CHAT_ID`. The owner should also open the lead bot and send `/start` once because Telegram bots cannot privately message a user who has never started a conversation with them.
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn bot:app --host 0.0.0.0 --port $PORT`
+- Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` as Render environment variables.
 
-## Conversation flow
+Run one instance per bot token unless webhook coordination and shared persistence are added.
 
-`/start` or any ordinary message begins the flow. The bot asks what service is needed, the location or ZIP/postal code, job urgency, and a phone number. It saves the lead and alerts the owner. `/cancel` clears temporary answers. The answers are kept in `context.user_data` and cleared after the lead is saved and the owner alert is sent.
+## Scope and status
 
-## CSV output
-
-The bot creates `leads.csv` in the working directory. It creates headers on the first write and appends:
-
-```text
-timestamp,first_name,username,service_needed,location,urgency,phone
-```
-
-Protect this file because it contains contact information. It is ignored by Git in this repository.
-
-## Render Web Service deployment
-
-This version runs Telegram polling inside a FastAPI Web Service, so it works on Render's free Web Service tier without a separate paid worker or a public webhook URL.
-
-```text
-Runtime: Python
-Build command: pip install -r requirements.txt
-Start command: uvicorn bot:app --host 0.0.0.0 --port $PORT
-```
-
-Set `TELEGRAM_BOT_TOKEN` and `OWNER_CHAT_ID` in Render. The bot clears any old webhook and starts polling Telegram when the service starts.
-
-The health endpoint is `/health`. Use one running instance for a bot token unless you add shared persistence and coordinated webhook handling.
+This is a small prototype for Telegram polling and CSV-backed lead capture. It does not perform security testing, AI-agent evaluation, or vulnerability discovery. For the current AI-agent-security work, start with [AgentHardener](https://github.com/Perfex-3437/AgentHardener), [Pickle Bomb Detector](https://github.com/Perfex-3437/Pickle-bomb-detector), and [Auth Boundaries Inconsistency Detector](https://github.com/Perfex-3437/Auth-Boundaries-Inconsistency-Detector).
